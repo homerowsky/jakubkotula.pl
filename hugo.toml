@@ -2,3 +2,6 @@ baseURL = 'https://jakubkotula.pl/'
 locale = 'pl-PL'
 title = 'jakubkotula.pl | Junior DevOps'
 theme = ["PaperMod"]
+[caches]
+  [caches.images]
+    dir = ':cacheDir/images'

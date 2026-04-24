@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
   xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>http://localhost:1313/posts/01-authentik-latest-pulapka/</loc>
+    <loc>http://localhost:1313/posts/authentik-update-postmortem/</loc>
     <lastmod>2026-04-23T18:06:37+02:00</lastmod>
   </url><url>
     <loc>http://localhost:1313/</loc>

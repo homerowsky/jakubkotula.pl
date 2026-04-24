@@ -10,9 +10,9 @@
     <atom:link href="http://localhost:1313/index.xml" rel="self" type="application/rss+xml" />
     <item>
       <title>01 Authentik :latest to pułapka. Upgrade postmortem.</title>
-      <link>http://localhost:1313/posts/01-authentik-latest-pulapka/</link>
+      <link>http://localhost:1313/posts/authentik-update-postmortem/</link>
       <pubDate>Thu, 23 Apr 2026 18:06:37 +0200</pubDate>
-      <guid>http://localhost:1313/posts/01-authentik-latest-pulapka/</guid>
+      <guid>http://localhost:1313/posts/authentik-update-postmortem/</guid>
       <description>&lt;p&gt;Czy wiedziałeś, że po użyciu klasycznej składni w dockerze &amp;ldquo;:latest&amp;rdquo;, chcąc zainstalować najnowszą wersję, to w przypadku Authentika kończy się instalacją wersji praktycznie sprzed roku? Ja też nie, boleśnie się o tym przekonałem gdy konfigurowałem to narzędzie na swoim labie.&lt;/p&gt;
 &lt;h2 id=&#34;po-co-w-ogóle-mi-authentik&#34;&gt;Po co w ogóle mi Authentik?&lt;/h2&gt;
 &lt;p&gt;Odpowiedź jest prozaiczna, po prostu perspektywa zintegrowanego środowiska do logowania jawiła mi się jako coś かっこいい i jako coś, co sprawi, że mój lab będzie wyglądał bardziej profesjonalnie. I to tyle, nie ma w tym żadnej głębi.&lt;/p&gt;</description>
