@@ -2,7 +2,6 @@
 date = '2026-04-23T18:06:37+02:00'
 draft = false
 title = '01 Authentik :latest to pułapka. Upgrade postmortem.'
-tags = devops, homelab, fail
 +++
 
 Czy wiedziałeś, że po użyciu klasycznej składni w dockerze ":latest", chcąc zainstalować najnowszą wersję, to w przypadku Authentika kończy się instalacją wersji praktycznie sprzed roku? Ja też nie, boleśnie się o tym przekonałem gdy konfigurowałem to narzędzie na swoim labie. 
