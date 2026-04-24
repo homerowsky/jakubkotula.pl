@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en" dir="auto" data-theme="auto">
+
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script><meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="robots" content="noindex, nofollow">
+<title>01 Authentik :latest to pułapka. Upgrade postmortem. | jakubkotula.pl | Junior DevOps</title>
+<meta name="keywords" content="">
+<meta name="description" content="Czy wiedziałeś, że po użyciu klasycznej składni w dockerze &ldquo;:latest&rdquo;, chcąc zainstalować najnowszą wersję, to w przypadku Authentika kończy się instalacją wersji praktycznie sprzed roku? Ja też nie, boleśnie się o tym przekonałem gdy konfigurowałem to narzędzie na swoim labie.
+Po co w ogóle mi Authentik?
+Odpowiedź jest prozaiczna, po prostu perspektywa zintegrowanego środowiska do logowania jawiła mi się jako coś かっこいい i jako coś, co sprawi, że mój lab będzie wyglądał bardziej profesjonalnie. I to tyle, nie ma w tym żadnej głębi.">
+<meta name="author" content="">
+<link rel="canonical" href="http://localhost:1313/posts/01-authentik-latest-pulapka/">
+<link crossorigin="anonymous" href="/assets/css/stylesheet.47e51c7d8489b002361bac156ce9a0a8776d08c5462c2cee95801efafdd90d35.css" integrity="sha256-R&#43;UcfYSJsAI2G6wVbOmgqHdtCMVGLCzulYAe&#43;v3ZDTU=" rel="preload stylesheet" as="style">
+<link rel="icon" href="http://localhost:1313/favicon.ico">
+<link rel="icon" type="image/png" sizes="16x16" href="http://localhost:1313/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="http://localhost:1313/favicon-32x32.png">
+<link rel="apple-touch-icon" href="http://localhost:1313/apple-touch-icon.png">
+<link rel="mask-icon" href="http://localhost:1313/safari-pinned-tab.svg">
+<meta name="theme-color" content="#2e2e33">
+<meta name="msapplication-TileColor" content="#2e2e33">
+<link rel="alternate" hreflang="en" href="http://localhost:1313/posts/01-authentik-latest-pulapka/">
+<noscript>
+    <style>
+        #theme-toggle,
+        .top-link {
+            display: none;
+        }
+
+    </style>
+    <style>
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --theme: rgb(29, 30, 32);
+                --entry: rgb(46, 46, 51);
+                --primary: rgb(218, 218, 219);
+                --secondary: rgb(155, 156, 157);
+                --tertiary: rgb(65, 66, 68);
+                --content: rgb(196, 196, 197);
+                --code-block-bg: rgb(46, 46, 51);
+                --code-bg: rgb(55, 56, 62);
+                --border: rgb(51, 51, 51);
+                color-scheme: dark;
+            }
+
+            .list {
+                background: var(--theme);
+            }
+
+            .toc {
+                background: var(--entry);
+            }
+        }
+
+    </style>
+</noscript>
+<script>
+    if (localStorage.getItem("pref-theme") === "dark") {
+        document.querySelector("html").dataset.theme = 'dark';
+    } else if (localStorage.getItem("pref-theme") === "light") {
+       document.querySelector("html").dataset.theme = 'light';
+    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.querySelector("html").dataset.theme = 'dark';
+    } else {
+        document.querySelector("html").dataset.theme = 'light';
+    }
+
+</script>
+</head>
+<body id="top">
+    <header class="header">
+    <nav class="header-nav">
+        <div class="logo">
+            <a href="http://localhost:1313/" accesskey="h" title="jakubkotula.pl | Junior DevOps (Alt + H)">jakubkotula.pl | Junior DevOps</a>
+            <div class="logo-switches">
+                <button id="theme-toggle" class="theme-toggle" accesskey="t" title="(Alt + T)" aria-label="Toggle theme">
+                    <svg class="moon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg class="sun" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <ul id="menu" class="menu">
+        </ul>
+    </nav>
+</header>
+<main class="main">
+
+<article class="post-single">
+  <header class="post-header">
+    
+    <h1 class="post-title entry-hint-parent">
+      01 Authentik :latest to pułapka. Upgrade postmortem.
+      <span class="entry-hint" title="Draft">
+        <svg xmlns="http://www.w3.org/2000/svg" height="35" viewBox="0 -960 960 960" fill="currentColor">
+          <path
+            d="M160-410v-60h300v60H160Zm0-165v-60h470v60H160Zm0-165v-60h470v60H160Zm360 580v-123l221-220q9-9 20-13t22-4q12 0 23 4.5t20 13.5l37 37q9 9 13 20t4 22q0 11-4.5 22.5T862.09-380L643-160H520Zm300-263-37-37 37 37ZM580-220h38l121-122-18-19-19-18-122 121v38Zm141-141-19-18 37 37-18-19Z" />
+        </svg>
+      </span>
+    </h1>
+    <div class="post-meta"><span title='2026-04-23 18:06:37 +0200 CEST'>April 23, 2026</span>
+
+</div>
+  </header> 
+  <div class="post-content md-content"><p>Czy wiedziałeś, że po użyciu klasycznej składni w dockerze &ldquo;:latest&rdquo;, chcąc zainstalować najnowszą wersję, to w przypadku Authentika kończy się instalacją wersji praktycznie sprzed roku? Ja też nie, boleśnie się o tym przekonałem gdy konfigurowałem to narzędzie na swoim labie.</p>
+<h2 id="po-co-w-ogóle-mi-authentik">Po co w ogóle mi Authentik?<a hidden class="anchor" aria-hidden="true" href="#po-co-w-ogóle-mi-authentik">#</a></h2>
+<p>Odpowiedź jest prozaiczna, po prostu perspektywa zintegrowanego środowiska do logowania jawiła mi się jako coś かっこいい i jako coś, co sprawi, że mój lab będzie wyglądał bardziej profesjonalnie. I to tyle, nie ma w tym żadnej głębi.</p>
+<h2 id="jaki-jest-problem">Jaki jest problem?<a hidden class="anchor" aria-hidden="true" href="#jaki-jest-problem">#</a></h2>
+<p>Po instalacji dosyć szybko uzmysłowiłem sobie, że używanie wersji sprzed ponad roku w perspektywie czasu może przysporzyć mi problemów i nie jest najlepszym pomysłem, więc zacząłem interesować się aktualizacją.</p>
+<p>Po podejrzeniu oficjalnego pliku <a href="https://docs.goauthentik.io/compose.yml">docker-compose.yml </a> podmieniłem linijkę &ldquo;image&rdquo; na taką, która instaluje konkretną wersję</p>
+<pre tabindex="0"><code>image: ${AUTHENTIK_IMAGE:-ghcr.io/goauthentik/server}:${AUTHENTIK_TAG:-2026.2.2}
+</code></pre><p>Nawiasem mówiąc, pierwszy raz spotkałem się z takim rozwiązaniem, że dopisek :latest nie instaluje najnowszej wersji. Może jest to podyktowane bezpieczeństwem i zmuszeniem użytkowników do bardziej świadomych aktualizacji&hellip;?</p>
+<p>Uruchomiłem <code>docker compose pull</code>, w celu zaktualizowania obrazu i&hellip;. tutaj zaczęły się problemy. Popełniłem dwa karygodne błędy:</p>
+<ol>
+<li>Nie zrobiłem backupu przed puszczeniem aktualizacji (rookie mistakes&hellip;)</li>
+<li>Nie zajrzałem do oficjalnej dokumentacji, żeby zorientować się, czy nie ma jakiś specjalnych zaleceń odnośnie aktualizacji&hellip; a tutaj były.
+Authentik w <a href="https://docs.goauthentik.io/install-config/upgrade/">swojej oficjalnej dokumentacji</a> jasno wskazuje, żeby najpierw aktualizować do najnowszej wersji danej wersji major.minor i iść wersjami po kolei.</li>
+</ol>
+<blockquote>
+<p><strong>Upgrade sequence</strong>: Upgrades must follow the sequence of major releases; <strong>do not skip</strong> directly from an older major version to the most recent version.</p>
+<p>Always upgrade to the latest minor version (<code>.x</code>) within each <code>major.minor</code> version before upgrading to the next major version. For example, if you&rsquo;re currently running <code>2025.2.1</code>, upgrade in the following order:</p>
+<ol>
+<li>Upgrade to the latest <code>2025.2.x</code>.</li>
+<li>Then to the latest <code>2025.4.x</code>.</li>
+<li>Finally to the latest <code>2025.6.x</code>.</li>
+</ol>
+</blockquote>
+<p>Jak już możecie się domyślić, aktualizacja z 2025.2 do 2026.2 od razu, bez aktualizacji pośrednich nie mogła skończyć się inaczej jak klęską.</p>
+<h2 id="jaki-był-efekt">Jaki był efekt?<a hidden class="anchor" aria-hidden="true" href="#jaki-był-efekt">#</a></h2>
+<p>Z uwagi na to, że migracje w najnowszej wersji potrzebowały / opierały się na tabelach, które zostały dodane w wersjach pośrednich, postgresql zaczął sypać mi masę błędów — oczywiście sama aplikacja nie wstała.</p>
+<p>Oto fragment logu, który pokazuje dokładnie o co chodziło — migracja <code>authentik_core.0056_user_roles</code> z nowszej wersji próbuje odwołać się do pola <code>group_id</code> na modelu <code>Role</code>, którego w moim schemacie bazy nie było:</p>
+<pre tabindex="0"><code>authentik-server  | === Starting migration
+authentik-server  | Operations to perform:
+authentik-server  |   Apply all migrations: auth, authentik_blueprints, authentik_brands,
+authentik-server  |   authentik_core, authentik_crypto, authentik_endpoints, [...]
+authentik-server  | Running migrations:
+authentik-server  |   Applying authentik_core.0056_user_roles...
+authentik-server  |
+authentik-server  | Traceback (most recent call last):
+authentik-server  |   File &#34;/authentik/core/migrations/0056_user_roles.py&#34;, line 76,
+authentik-server  |     in migrate_object_permissions
+authentik-server  |     role = get_role_for_group_id(group_id)
+authentik-server  |   File &#34;/authentik/core/migrations/0056_user_roles.py&#34;, line 30,
+authentik-server  |     in get_role_for_group_id
+authentik-server  |     role = Role.objects.using(db_alias).filter(group_id=group_id).first()
+authentik-server  |   [... Django ORM stack ...]
+authentik-server  | django.core.exceptions.FieldError: Cannot resolve keyword &#39;group_id&#39;
+authentik-server  |   into field. Choices are: ak_groups, initialpermissions, managed,
+authentik-server  |   name, rolemodelpermission, roleobjectpermission, users, uuid
+authentik-server  | {&#34;error&#34;:&#34;exit status 1&#34;,&#34;event&#34;:&#34;gunicorn process died, restarting&#34;,
+authentik-server  |   &#34;level&#34;:&#34;warning&#34;,&#34;logger&#34;:&#34;authentik.router&#34;}
+authentik-server  | {&#34;error&#34;:&#34;exit status 1&#34;,&#34;event&#34;:&#34;gunicorn failed to start, restarting&#34;,
+authentik-server  |   &#34;level&#34;:&#34;error&#34;,&#34;logger&#34;:&#34;authentik.router&#34;}
+</code></pre><p>Gdy zrozumiałem, co się stało, cofnąłem wersję do 2025.2 i chciałem zrobić to po bożemu, czyli aktualizować wedle zaleceń Authentika — niestety było na to za późno. Z każdą aktualizacją postgres komunikował masę niezgodności / brakujących tabel w bazie danych. Próbowałem naprawiać problemy na bieżąco, tzn. odpowiadać na dane komunikaty, które aktualnie pojawiały się na ekranie, ale nawet gdy udało mi się przejść o jedną wersję do przodu, to z każdą kolejną było tylko gorzej. Baza danych była już tak zdewastowana, że nie pozostało mi nic innego jak uderzyć się w pierś i postawić całego Authentika na nowo. Na moje szczęście, miałem na tamtym etapie skonfigurowane dosłownie kilka proxy auth oraz maksymalnie 2 oAuth. Cofnąłem się do wersji początkowej, jakoś udało mi się na &ldquo;trytytkach&rdquo; spiąć tę bazę danych i zalogować do panelu. Zrobiłem zrzuty ekranu tego, co miałem skonfigurowane, a następnie wysadziłem cały folder z danymi w powietrze.</p>
+<h2 id="co-robić-i-jak-żyć">Co robić i jak żyć?<a hidden class="anchor" aria-hidden="true" href="#co-robić-i-jak-żyć">#</a></h2>
+<p>Czytaj zawsze dokumentację. Jeżeli wydaje Ci się, że coś wiesz, to poświęć te 3 minuty, żeby się upewnić co do kroków, jakie chcesz podjąć. W tym przypadku problem nie był makabryczny, na szczęście wszystko działo się w zasadzie niedługo po tym jak po raz pierwszy skonfigurowałem Authentika, ale wyobraź sobie, gdyby to był serwis krytyczny w jakiejś firmie&hellip; Aż ciary przechodzą. No i backupy!!! Teraz już wersjonuję swoje pliki docker-compose w repozytorium, oraz wszystkie pliki konfiguracyjne codziennie lecą rclonem do chmury, ale serio — nie zaniedbujcie tego, bo mogą być z tego problemy.</p>
+<p>Smacznej kawusi,
+Kuba</p>
+
+
+  </div>
+
+  <footer class="post-footer">
+    <ul class="post-tags">
+    </ul>
+  </footer>
+</article>
+    </main>
+    
+<footer class="footer">
+        <span>&copy; 2026 <a href="http://localhost:1313/">jakubkotula.pl | Junior DevOps</a></span> · 
+
+    <span>
+        Powered by
+        <a href="https://gohugo.io/" rel="noopener noreferrer" target="_blank">Hugo</a> &
+        <a href="https://github.com/adityatelange/hugo-PaperMod/" rel="noopener" target="_blank">PaperMod</a>
+    </span>
+</footer>
+<a href="#top" id="top-link" class="top-link hidden" aria-label="go to top" title="Go to Top (Alt + G)" accesskey="g">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevrons-up">
+        <polyline points="17 11 12 6 7 11"></polyline>
+        <polyline points="17 18 12 13 7 18"></polyline>
+    </svg>
+</a>
+
+<script>
+    let menu = document.getElementById('menu');
+    if (menu) {
+        
+        const scrollPosition = localStorage.getItem("menu-scroll-position");
+        if (scrollPosition) {
+            menu.scrollLeft = parseInt(scrollPosition, 10);
+        }
+        
+        menu.onscroll = function () {
+            localStorage.setItem("menu-scroll-position", menu.scrollLeft);
+        }
+    }
+
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener("click", function (e) {
+            e.preventDefault();
+            var id = this.getAttribute("href").substr(1);
+            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView({
+                    behavior: "smooth"
+                });
+            } else {
+                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView();
+            }
+            if (id === "top") {
+                history.replaceState(null, null, " ");
+            } else {
+                history.pushState(null, null, `#${id}`);
+            }
+        });
+    });
+
+</script>
+<script>
+    var toplink = document.getElementById("top-link");
+    window.onscroll = function () {
+        const scrollThreshold = window.innerHeight;
+        if (document.body.scrollTop > scrollThreshold || document.documentElement.scrollTop > scrollThreshold) {
+            toplink.classList.remove("hidden");
+        } else {
+            toplink.classList.add("hidden");
+        }
+    };
+
+</script>
+<script>
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+        const html = document.querySelector("html");
+        if (html.dataset.theme === "dark") {
+            html.dataset.theme = 'light';
+            localStorage.setItem("pref-theme", 'light');
+        } else {
+            html.dataset.theme = 'dark';
+            localStorage.setItem("pref-theme", 'dark');
+        }
+    })
+
+</script>
+</body>
+
+</html>
